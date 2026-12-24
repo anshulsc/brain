@@ -93,4 +93,4 @@ Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) co
 
 ## License
 
-[MIT](LICENSE). The bundled Source Serif 4 is under the [SIL Open Font License](public/SourceSerif4-OFL.txt).
+[MIT](LICENSE). The bundled fonts, Source Serif 4, Inter Tight and JetBrains Mono, are under the [SIL Open Font License 1.1](public/SourceSerif4-OFL.txt).
