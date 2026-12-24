@@ -1,0 +1,238 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   tokens.css — the single source of every colour, size, and duration.
+   DESIGN.md is the spec. No component may hardcode a value that lives here.
+
+   Tailwind v4 reads @theme directly, so each token is simultaneously a CSS
+   custom property (--ink-hi) and a utility (text-ink-hi). One definition.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@theme {
+  /* ── Surfaces ── dark is primary (DESIGN.md §2) */
+  --color-void: #141413; /* Anthropic's warm charcoal */
+  --color-base: #1a1918; /* panels */
+  --color-raised: #262624; /* cards */
+  --color-inset: #1f1e1d; /* wells, inputs */
+  --color-hair: #30302e; /* 1px separators */
+  --color-soft: #3d3d3a; /* borders on interactive surfaces */
+
+  /* ── Ink ── warm bone, never pure white */
+  --color-ink-hi: #faf9f5;
+  --color-ink: #f0eee6;
+  --color-ink-lo: #b0aea5;
+  --color-ink-faint: #87867f;
+
+  /* ── The one accent ── burnt sienna. More than three uses on a screen is a bug. */
+  --color-accent: #d97757;
+  --color-accent-soft: #d9775726;
+  --color-positive: #788c5d; /* moss */
+  --color-warning: #c4a24a; /* ochre */
+  --color-negative: #c46686; /* muted rose */
+
+  /* ── Life areas ── rich, distinct earth & jewel pigments (DATAMODEL.md §2, DESIGN.md §2).
+     Full strength for indicators, badges and graph nodes; as fills used at 12–18%.
+     Colour encodes area, never type. */
+  --color-area-research: #7e8ce0; /* slate-indigo */
+  --color-area-learning: #68a87c; /* sage-emerald */
+  --color-area-career: #5c95b8; /* cerulean-slate */
+  --color-area-health: #d49e48; /* warm-amber */
+  --color-area-money: #cf7051; /* terracotta-coral */
+  --color-area-craft: #4ea898; /* mint-jade */
+  --color-area-culture: #9d6e9e; /* amethyst-plum */
+  --color-area-admin: #878278; /* warm-taupe */
+  --color-area-self: #c49764; /* sand-gold */
+  --color-area-people: #ba6372; /* rose-rust */
+
+  /* ── Type ── two families on screen at most (DESIGN.md §3) */
+  --font-display: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* ── Scale ── 11 · 13 · 15 · 18 · 22 · 28 · 40 · 60, fluid at the top */
+  --text-2xs: 0.6875rem; /* 11 — the floor */
+  --text-xs: 0.8125rem; /* 13 */
+  --text-sm: 0.9375rem; /* 15 — body */
+  --text-md: 1.125rem; /* 18 */
+  --text-lg: 1.375rem; /* 22 */
+  --text-xl: 1.75rem; /* 28 */
+  --text-2xl: clamp(2rem, 1.6rem + 1.6vw, 2.5rem); /* 32–40 */
+  --text-3xl: clamp(2.5rem, 1.8rem + 3vw, 3.75rem); /* 40–60 */
+
+  /* ── Space ── 4px base grid */
+  --spacing: 0.25rem;
+
+  /* ── Radii ── 2 chips/inputs, 4 cards, 8 modals. No pills, no rounded-2xl. */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  /* ── Motion ── 120 micro, 200 standard, 320 route ceiling */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-micro: 120ms;
+  --duration-std: 200ms;
+  --duration-route: 320ms;
+
+  /* ── Shadow ── one, reserved for overlays */
+  --shadow-overlay: 0 24px 64px -16px rgb(0 0 0 / 0.72);
+
+  /* The dialog scrim. Not `--color-void` at an opacity: that token flips with
+     the theme, so in light it laid a cream veil over the page — lightening it
+     instead of dimming it, and leaving the dialog with nothing to sit against.
+     A scrim is always dark; only how dark changes. */
+  --color-scrim: #00000099;
+
+  /* ── Layout ── */
+  --rail-w: 56px;
+  /* The Mac app's draggable title-bar zone; zero everywhere else (globals.css). */
+  --titlebar-h: 0px;
+  --panel-w: 380px;
+  --content-max: 1440px;
+  /* Everything above the grid — header, filters, hint line. The grid takes the
+     rest of the viewport so its own scrollbar is the only one on the page. */
+  --grid-chrome: 320px;
+
+  /* ── Family chrome (ASCA v2) ── the floating tab capsule every ASCA app
+     docks at the bottom, same geometry as shared/design tokens.css
+     (--chrome-*): four places around one centre action. */
+  --tabbar-h: 58px;
+  --tabbar-inset: 12px;
+  --tabbar-lift: 10px;
+  --radius-tabbar: 16px;
+  --action-size: 52px;
+  /* lift + height + 24px air — content pads by this plus the safe area */
+  --tabbar-clearance: 92px;
+  /* the slim phone top bar: brand (the app switcher) and search */
+  --topbar-h: 52px;
+
+  /* ── Sibling app accents ── quoted from shared/design tokens.css, only
+     for the switcher's per-app dot. Never used as Brain's own accent. */
+  --color-app-gym: #eb8c30;
+  --color-app-vault: #dd9c65;
+  --prose-max: 68ch;
+
+  /* The Mac hands-free surface. Browser-window dimensions mirror desktop/orbGeometry.ts. */
+  --orb-window: 120px;
+  --orb-button: 64px;
+  --orb-cloud-width: 400px;
+  --orb-cloud-compact-height: 364px;
+  --orb-cloud-height: 532px;
+}
+
+/* ── Light theme ────────────────────────────────────────────────────────────
+   Secondary, built second, equally finished (DESIGN.md §2).
+
+   The original note here claimed the accents and area pigments "hold, because
+   they are already muted enough to read on paper as well as on charcoal".
+   Measured, that was wrong: tuned for charcoal, six of the ten pigments landed
+   between 2.14 and 2.91 on cream, and ochre came out at 2.18 — an amber dot
+   nobody can see is not a muted design, it is a missing one. So the pigments
+   are re-tuned here, darkened in lightness only. Hue and saturation are
+   untouched: health must still read as amber, just an amber that exists. */
+:root[data-theme='light'] {
+  --color-void: #faf9f5;
+  --color-base: #f5f4ed;
+  --color-raised: #f0eee6;
+  --color-inset: #e8e6dc;
+  --color-hair: #dedcd1;
+  --color-soft: #d1cfc5;
+
+  --color-ink-hi: #141413;
+  --color-ink: #30302e;
+  --color-ink-lo: #5e5d59;
+  --color-ink-faint: #6b6962;
+
+  /* Exact coral does not clear text contrast on cream; keep this darker variant
+     for links and buttons while the surfaces carry Anthropic's palette. */
+  --color-accent: #a85c31;
+  --color-app-gym: #d27505;
+  --color-app-vault: #b87a43;
+  --color-accent-soft: #a85c3120;
+  --color-scrim: #2a241c66; /* warm and lighter — cream needs less to recede */
+  --color-warning: #80631f;
+  --color-negative: #a84e6d;
+  --shadow-overlay: 0 24px 64px -16px rgb(60 50 40 / 0.22);
+
+  /* Area pigments, darkened to clear 3:1 on the page. Four already did and are
+     left exactly as they are — a change with no reason behind it is drift. */
+  --color-area-research: #7685de; /* 2.80 → 3.04 */
+  --color-area-learning: #58996d; /* 2.51 → 3.03 */
+  --color-area-career: #5590b5; /* 2.91 → 3.11 */
+  --color-area-health: #b47f2a; /* 2.14 → 3.13 */
+  --color-area-craft: #469788; /* 2.55 → 3.11 */
+  --color-area-self: #b58145; /* 2.36 → 3.03 */
+  /* money 3.08, culture 3.64, admin 3.42, people 3.67 — already clear. */
+}
+
+/* Area fills. A pigment at full strength is for indicators and graph nodes;
+   surfaces use the soft form. Kept out of @theme so the two stay distinct
+   in a component's markup — bg-area-soft is never a text colour. */
+:root {
+  --area-fill-opacity: 0.14;
+}
+
+/* ── Scoped Markdown Preview Theme Overrides ───────────────────────────────
+   Allows flipping just the Markdown Preview surface (document, tables, code
+   blocks, callouts, outline, and LaTeX MathML equations) between warm paper
+   light mode and charcoal dark mode without changing the rest of the app. */
+[data-md-theme='light'] {
+  color-scheme: light;
+  --color-void: #faf9f5;
+  --color-base: #f5f4ed;
+  --color-raised: #f0eee6;
+  --color-inset: #e8e6dc;
+  --color-hair: #dedcd1;
+  --color-soft: #d1cfc5;
+
+  --color-ink-hi: #141413;
+  --color-ink: #30302e;
+  --color-ink-lo: #5e5d59;
+  --color-ink-faint: #6b6962;
+
+  --color-accent: #a85c31;
+  --color-accent-soft: #a85c3120;
+  --color-positive: #5b7240;
+  --color-warning: #80631f;
+  --color-negative: #a84e6d;
+
+  --color-area-research: #7685de;
+  --color-area-learning: #58996d;
+  --color-area-career: #5590b5;
+  --color-area-health: #b47f2a;
+  --color-area-money: #cf7051;
+  --color-area-craft: #469788;
+  --color-area-culture: #9d6e9e;
+  --color-area-admin: #878278;
+  --color-area-self: #b58145;
+  --color-area-people: #ba6372;
+}
+
+[data-md-theme='dark'] {
+  color-scheme: dark;
+  --color-void: #141413;
+  --color-base: #1a1918;
+  --color-raised: #262624;
+  --color-inset: #1f1e1d;
+  --color-hair: #30302e;
+  --color-soft: #3d3d3a;
+
+  --color-ink-hi: #faf9f5;
+  --color-ink: #f0eee6;
+  --color-ink-lo: #b0aea5;
+  --color-ink-faint: #87867f;
+
+  --color-accent: #d97757;
+  --color-accent-soft: #d9775726;
+  --color-positive: #788c5d;
+  --color-warning: #c4a24a;
+  --color-negative: #c46686;
+
+  --color-area-research: #7e8ce0;
+  --color-area-learning: #68a87c;
+  --color-area-career: #5c95b8;
+  --color-area-health: #d49e48;
+  --color-area-money: #cf7051;
+  --color-area-craft: #4ea898;
+  --color-area-culture: #9d6e9e;
+  --color-area-admin: #878278;
+  --color-area-self: #c49764;
+  --color-area-people: #ba6372;
+}

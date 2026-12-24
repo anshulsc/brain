@@ -1,0 +1,25 @@
+name: Feature Request
+description: Propose a new feature, CLI adapter, MCP tool, or plugin capability
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What workflow or pain point does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the ideal UX, config schema, or architecture.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Architectural alignment
+      options:
+        - label: Respects Brain's bundle budgets (Login ≤ 150 kB, Core ≤ 340 kB, Lazy ≤ 70 kB gz)
+        - label: Preserves local-first security and approval-gated write principles

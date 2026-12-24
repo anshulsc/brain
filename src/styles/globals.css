@@ -1,0 +1,914 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* Self-hosted rather than fetched from Google: the app must paint offline, and
+   a blocked font request would leave the display face swapping in late.
+   They live in src/ rather than public/ so Vite hashes them and rewrites the
+   URLs against `base` — an absolute /fonts/… path would 404 on GitHub Pages. */
+@font-face {
+  font-family: 'Source Serif 4';
+  src: url('../fonts/source-serif-4-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  src: url('../fonts/source-serif-4-latin-ext.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  src: url('../fonts/source-serif-4-italic-latin.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  src: url('../fonts/source-serif-4-italic-latin-ext.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter Tight';
+  src: url('../fonts/inter-tight.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../fonts/jetbrains-mono.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+/* Not inherited, so a surface inside another keeps its own direction. */
+@property --from-x {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --from-y {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --from-scale {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    background: var(--color-void);
+    /* UA chrome — scrollbars, form controls, date pickers — follows this, so it
+       has to track the theme attribute exactly. `:root[data-theme]` is a
+       pseudo-class plus an attribute, so it outranks the `html` type selector:
+       the light rule below wins precisely when the attribute says light. */
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
+  }
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  body {
+    background: var(--color-void);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    font-size: var(--text-sm);
+    line-height: 1.55;
+    font-feature-settings: 'ss01', 'cv05';
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    color: var(--color-ink-hi);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+  }
+
+  /* Anything in a grid or a stat gets tabular figures, so columns of numbers
+     line up and a changing value does not shift its neighbours. */
+  table,
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+  }
+  button {
+    cursor: pointer;
+    user-select: none;
+  }
+  /* 16px on mobile inputs — anything smaller makes iOS zoom the viewport. */
+  @media (max-width: 640px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+    /* WCAG 2.4.11 Focus Not Obscured. A browser scrolls a newly focused
+       element only just into view, so without margins it can land *under* the
+       fixed chrome: a grid's sticky header above (h-8 = 8 spacing units, plus
+       the ring), the 56px rail to the left, the 380px inspector sheet to the
+       right, and the phone bar below. Sized from the chrome tokens in
+       tokens.css so the guarantee moves with the chrome instead of drifting
+       as a magic number. */
+    scroll-margin-block-start: calc(var(--spacing) * 10);
+  }
+  @media (width >= 768px) {
+    :focus-visible {
+      scroll-margin-inline-start: calc(var(--rail-w) + var(--spacing));
+      scroll-margin-inline-end: calc(var(--panel-w) + var(--spacing));
+    }
+  }
+  @media (width < 768px) {
+    :focus-visible {
+      /* The phone capsule floats above the home-indicator area; the sticky
+         phone top bar covers the top edge. */
+      scroll-margin-block-end: calc(var(--tabbar-clearance) + env(safe-area-inset-bottom, 0px));
+      scroll-margin-block-start: calc(var(--topbar-h) + var(--spacing) * 2);
+    }
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  ::selection {
+    background: var(--color-accent-soft);
+    color: var(--color-ink-hi);
+  }
+
+  ::placeholder {
+    color: var(--color-ink-faint);
+  }
+
+  /* DESIGN.md §5 — cut everything to a 1ms fade, no exceptions. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* Motion is opacity and a short move, on one curve with no overshoot. A `.surface`
+     leaves the way it arrived: each `from-*` names where that is, and `.leaving` is
+     the inert copy that core/utils/motion.ts plays the exit on. */
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translate(var(--from-x), var(--from-y)) scale(var(--from-scale));
+    }
+  }
+  @keyframes leave {
+    to {
+      opacity: 0;
+      transform: translate(var(--from-x), var(--from-y)) scale(var(--from-scale));
+    }
+  }
+  .surface {
+    animation: arrive var(--duration-std) var(--ease-out) backwards;
+  }
+  .from-below {
+    --from-y: 8px;
+  }
+  .from-right {
+    --from-x: 24px;
+  }
+  .from-center {
+    --from-scale: 0.97;
+  }
+  /* The phone sheet comes all the way up from the edge it is attached to. */
+  .from-edge {
+    --from-y: 100%;
+    animation-duration: var(--duration-route);
+  }
+  .leaving,
+  .leaving * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .leaving.surface,
+  .leaving .surface {
+    animation: leave var(--duration-micro) var(--ease-out) forwards !important;
+  }
+  .leaving .from-edge {
+    animation-duration: var(--duration-std) !important;
+  }
+
+  /* A control gives a little under the finger, and comes back slower than it went. */
+  .press {
+    transition:
+      color var(--duration-micro) var(--ease-out),
+      background-color var(--duration-micro) var(--ease-out),
+      border-color var(--duration-micro) var(--ease-out),
+      opacity var(--duration-micro) var(--ease-out),
+      scale var(--duration-std) var(--ease-out);
+  }
+  .press:active:not(:disabled) {
+    scale: 0.96;
+    transition-duration: var(--duration-micro), var(--duration-micro), var(--duration-micro), var(--duration-micro), 50ms;
+  }
+
+  /* A tick draws itself. Lucide's check is about 23 units long. */
+  .tick path {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    transition: stroke-dashoffset var(--duration-std) var(--ease-out);
+  }
+  .tick[data-on] path {
+    stroke-dashoffset: 0;
+  }
+
+  /* Opens to its own height. The content stays mounted and is inert when closed. */
+  .fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--duration-std) var(--ease-out);
+  }
+  .fold[data-open] {
+    grid-template-rows: 1fr;
+  }
+  .fold > * {
+    min-height: 0;
+    /* Clipped, with room for a focus ring on a control at the edge. */
+    overflow: clip;
+    overflow-clip-margin: 4px;
+    opacity: 0;
+    transition: opacity var(--duration-std) var(--ease-out);
+  }
+  .fold[data-open] > * {
+    opacity: 1;
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  .animate-rise {
+    animation: rise var(--duration-std) var(--ease-out) both;
+  }
+  .animate-fade {
+    animation: fade var(--duration-micro) var(--ease-out) both;
+  }
+
+  /* Skeletons breathe rather than sweep — no shimmer gradient (DESIGN.md §7). */
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 0.5;
+    }
+    50% {
+      opacity: 0.28;
+    }
+  }
+  .animate-skeleton {
+    animation: pulse-soft 1.8s var(--ease-out) infinite;
+  }
+
+  .safe-t {
+    padding-top: calc(env(safe-area-inset-top, 0px) + var(--titlebar-h));
+  }
+  .safe-b {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .prose-col {
+    max-width: var(--prose-max);
+  }
+
+  /* Native MathML typography refinements for Temml LaTeX equations */
+  .md-math-inline math {
+    font-size: 1.03em;
+    color: var(--color-ink-hi);
+  }
+  .md-math-block math {
+    font-size: 1.12em;
+    color: var(--color-ink-hi);
+  }
+  .md-math-block mtd,
+  .md-math-inline mtd {
+    padding: 0.18em 0.45em;
+  }
+
+  /* WCAG 2.5.8 Target Size — 24px floor. The design's pill row runs at 20px and
+     stays 20px *to the eye*: padding on a bordered pill moves the border and
+     background outward, so the floor is met with an invisible hit ring instead.
+     Override with `[--hit-slop:Npx]` when a target needs more than 2px a side
+     (16px badges need 4, 12px checkboxes need 6, 10px tag-crosses need 7). */
+  .hit-target {
+    position: relative;
+  }
+  .hit-target::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--hit-slop, 2px));
+  }
+}
+
+/* ── The gliding highlight ──────────────────────────────────────────────────
+   One highlight per group that slides to whichever child is current, for the rail,
+   the phone bar and segmented controls. The group must be positioned. Where anchor
+   positioning is missing, each child keeps its own background and nothing slides. */
+@layer base {
+  .glide > * {
+    position: relative;
+  }
+}
+@supports (anchor-name: --here) {
+  .glide {
+    anchor-scope: --here;
+  }
+  .glide > :is([aria-current='page'], [aria-selected='true'], [aria-pressed='true']) {
+    anchor-name: --here;
+    background: none;
+    box-shadow: none;
+  }
+  .glide::before {
+    content: '';
+    position: absolute;
+    position-anchor: --here;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    border-radius: var(--radius-xs);
+    background: var(--color-raised);
+    pointer-events: none;
+    transition: inset var(--duration-std) var(--ease-out);
+  }
+}
+
+.phone-bar::before {
+  margin: calc(var(--spacing) * 1.5) calc(var(--spacing) * 0.5);
+  border-radius: calc(var(--radius-tabbar) - var(--spacing));
+}
+
+/* Changing the theme dissolves instead of flashing. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-route);
+}
+
+/* ── The Mac app ────────────────────────────────────────────────────────────
+   `data-desktop` is stamped on <html> by the desktop Vite build only
+   (vite.config.ts), so none of this reaches the web app.
+
+   The window has no native title bar: the traffic lights float over the top of
+   the rail, which is widened so they sit centred in it (the lights' position is
+   set to match in desktop/window.ts). A band across the top of the window drags
+   it. Drag regions ignore stacking order, so anything clickable is carved back
+   out — otherwise a button scrolled under the band would move the window. */
+html[data-desktop] {
+  --rail-w: 72px;
+  --titlebar-h: 38px;
+  overscroll-behavior: none;
+}
+/* In full screen the lights are gone and desktop/window.ts zeroes --titlebar-h. */
+html[data-desktop] body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--titlebar-h);
+  -webkit-app-region: drag;
+}
+html[data-desktop]
+  :is(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    canvas,
+    [role='button'],
+    [tabindex],
+    .cursor-pointer
+  ) {
+  -webkit-app-region: no-drag;
+}
+/* Native controls do not turn the pointer into a hand, and chrome is not text. */
+html[data-desktop] :is(button, nav a) {
+  cursor: default;
+}
+html[data-desktop] nav {
+  user-select: none;
+}
+html[data-desktop] :is(a, img) {
+  -webkit-user-drag: none;
+}
+
+/* ── Glass (Mac app only) ───────────────────────────────────────────────────
+   DESIGN.md §1 says "never glassmorphism". The owner asked for it in the Mac app
+   on 2026-11-14, and DESIGN.md §8 records the exception and its limits: floating
+   layers only, never the reading surface, and text contrast still holds because
+   every tint stays mostly opaque.
+
+   Surfaces opt in with a class (.glass, .glass-bar, .glass-well, .glass-rail) that
+   is inert on the web, so the two builds share markup and differ only here. The
+   rail alone lets the desktop through: the window has a native vibrancy material
+   behind it (desktop/window.ts) and the page is transparent under the rail. */
+html[data-desktop] {
+  --glass-tint: color-mix(in srgb, var(--color-base) 56%, transparent);
+  --glass-tint-strong: color-mix(in srgb, var(--color-base) 72%, transparent);
+  --glass-edge: color-mix(in srgb, var(--color-ink-hi) 16%, transparent);
+  --glass-sheen: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--color-ink-hi) 7%, transparent),
+    transparent 42%
+  );
+  --glass-blur: blur(24px) saturate(140%);
+  --radius-glass: 12px;
+  /* The scrim only has to quieten the page now; the blur does the separating. */
+  --color-scrim: #00000059;
+}
+html[data-desktop][data-theme='light'] {
+  --glass-edge: color-mix(in srgb, #ffffff 70%, transparent);
+  --glass-sheen: linear-gradient(
+    160deg,
+    color-mix(in srgb, #ffffff 55%, transparent),
+    transparent 42%
+  );
+  --color-scrim: #2a241c33;
+}
+html[data-desktop],
+html[data-desktop] body {
+  background: transparent;
+}
+html[data-desktop] .glass {
+  background: var(--glass-sheen), var(--glass-tint);
+  backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-edge);
+  border-radius: var(--radius-glass);
+  /* A lit top edge, the way a pane of glass catches light, over the usual overlay shadow. */
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    var(--shadow-overlay);
+}
+/* A side panel is glass on three edges and the window's edge on the fourth. */
+html[data-desktop] .glass[role='dialog'].inset-y-0 {
+  inset-block: var(--spacing);
+  right: var(--spacing);
+  border-width: 1px;
+}
+html[data-desktop] .glass-bar {
+  background: var(--glass-tint-strong);
+  backdrop-filter: var(--glass-blur);
+}
+html[data-desktop] .glass-well {
+  background: color-mix(in srgb, var(--color-inset) 55%, transparent);
+  border-color: var(--glass-edge);
+  border-radius: var(--radius-glass);
+}
+html[data-desktop] .glass-rail {
+  background: color-mix(in srgb, var(--color-void) 66%, transparent);
+  border-color: var(--glass-edge);
+}
+html[data-desktop] .glass-rail :is(a, button) {
+  border-radius: 9px;
+}
+/* On glass the raised colour is the glass's own, so the highlight is light instead. */
+html[data-desktop] :is(.glass, .glass-rail) .glide::before,
+html[data-desktop] .glass-rail.glide::before {
+  background: color-mix(in srgb, var(--color-ink-hi) 11%, transparent);
+}
+html[data-desktop] .glass-rail::before {
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+}
+
+/* ── The assistant's conversation (Mac app only) ────────────────────────────
+   Motion that says something: a message arrives, a reply is being written, the
+   microphone is open. All of it is short, and all of it is off under reduced motion
+   by the rule at the top of this file. */
+/* The lamp in the mark walks from room to room while Brain is thinking, narrowing to
+   fit the hall. Offsets are in the mark's own units (icons/markGeometry.ts). */
+@keyframes lamp-walk {
+  0%,
+  12% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  38% {
+    transform: translate(-16.6px, 0) scale(0.45);
+    animation-timing-function: linear;
+  }
+  62% {
+    transform: translate(-16.6px, -21.3px) scale(0.45);
+    animation-timing-function: cubic-bezier(0.2, 0.4, 0.5, 1);
+  }
+  88%,
+  100% {
+    transform: translate(-4px, -21.3px) scale(0.8);
+  }
+}
+.lamp-walk {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lamp-walk 1.5s infinite alternate;
+}
+@keyframes lamp-glow {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes chat-pulse {
+  to {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+/* The same lamp follows the last word while a reply is being written. */
+.chat-writing > div > :is(p, div, blockquote, h1, h2, h3):last-child::after,
+.chat-writing > div > :is(ul, ol):last-child > li:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.35em;
+  border-radius: 50%;
+  background: var(--color-accent);
+  animation: lamp-glow 1.2s var(--ease-out) infinite;
+}
+/* Each new paragraph, list or code block fades in as it starts. */
+.chat-writing > div > * {
+  animation: fade var(--duration-route) var(--ease-out) backwards;
+}
+.chat-pulse {
+  box-shadow: 0 0 0 0 var(--color-accent-soft);
+  animation: chat-pulse 1.4s var(--ease-out) infinite;
+}
+.chat-box:focus-within,
+html[data-desktop] .chat-box:focus-within {
+  border-color: color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+/* The assistant floats without a scrim. Its region and tab panels must yield to
+   the hidden attribute even though their visible layout is flex. */
+.assistant-workspace[hidden],
+.assistant-tab-panel[hidden],
+.assistant-view[hidden] {
+  display: none;
+}
+/* It opens from the corner it sits in and closes back into it. */
+.assistant-workspace {
+  transform-origin: top right;
+  transition:
+    opacity var(--duration-std) var(--ease-out),
+    transform var(--duration-std) var(--ease-out),
+    display var(--duration-std) allow-discrete;
+}
+.assistant-workspace[data-morphing] {
+  transition:
+    left var(--duration-route) var(--ease-out),
+    top var(--duration-route) var(--ease-out),
+    width var(--duration-route) var(--ease-out),
+    height var(--duration-route) var(--ease-out);
+}
+.assistant-workspace[hidden] {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  pointer-events: none;
+  transition-duration: var(--duration-micro);
+}
+@starting-style {
+  .assistant-workspace:not([hidden]) {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+.assistant-workspace,
+.assistant-workspace > *,
+.assistant-tab-panel {
+  min-width: 0;
+  min-height: 0;
+}
+.assistant-workspace {
+  contain: layout paint;
+}
+.assistant-workspace[data-interacting] {
+  user-select: none;
+}
+.assistant-workspace-drag {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.assistant-workspace-drag:active {
+  cursor: grabbing;
+}
+.assistant-workspace-resize {
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.assistant-transcript {
+  min-height: 0;
+  overflow-anchor: none;
+  /* Words dissolve at both edges instead of being cut by a line. */
+  mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 20px), transparent);
+}
+/* The notebook owns its editor; the workspace only guarantees a flexible,
+   full-size mount point in both compact and expanded modes. */
+.assistant-notes > * {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ── Glass, second pass: something for it to refract, and motion between states ──
+   A faint wash and lightly translucent surfaces let the blurred layers above
+   pick up colour. All still Mac-only, all still under DESIGN.md §8. */
+html[data-desktop] main :is(.bg-raised, .bg-base, .bg-inset) {
+  background-color: color-mix(
+    in srgb,
+    currentcolor 0%,
+    color-mix(in srgb, var(--color-raised) 58%, transparent)
+  );
+}
+html[data-desktop] main .bg-inset {
+  background-color: color-mix(in srgb, var(--color-inset) 55%, transparent);
+}
+/* Behind a dialog the page goes soft as well as dim. */
+html[data-desktop] .glass-scrim {
+  backdrop-filter: blur(6px) saturate(120%);
+}
+.route-in {
+  animation: fade var(--duration-std) var(--ease-out) backwards;
+}
+html[data-desktop] .glass-rail :is(a, button):hover {
+  background: color-mix(in srgb, var(--color-ink-hi) 7%, transparent);
+}
+/* Scrollbars that float over the content instead of taking a gutter out of it. */
+html[data-desktop] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html[data-desktop] ::-webkit-scrollbar-corner,
+html[data-desktop] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html[data-desktop] ::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-ink-hi) 16%, transparent);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+html[data-desktop] ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--color-ink-hi) 30%, transparent);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+/* ── Polish (Mac app only) ──────────────────────────────────────────────────
+   Softer corners and controls that answer the hand. Motion belongs to a state
+   change, never to an idle page, and stops under reduced motion. */
+
+/* One lamp, low behind the rail, where there is glass to refract it. A single wide
+   falloff reads as light; several small ones read as stains. */
+html[data-desktop] main {
+  position: relative;
+  isolation: isolate;
+  background: var(--color-void);
+}
+html[data-desktop] main::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    75% 80% at 0% 104%,
+    color-mix(in oklab, var(--color-accent) 10%, transparent),
+    color-mix(in oklab, var(--color-accent) 3%, transparent) 45%,
+    transparent 75%
+  );
+}
+
+/* 2. Softer corners. The web keeps its 2/4/8; here the same three steps are 7/10/14. */
+html[data-desktop] {
+  --radius-xs: 7px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+}
+
+/* 3. The rail becomes a floating capsule, with a label that slides out on hover. */
+html[data-desktop] .glass-rail {
+  margin: calc(var(--titlebar-h) - 2px) 0 10px 10px;
+  width: calc(var(--rail-w) - 20px);
+  height: calc(100dvh - var(--titlebar-h) - 8px);
+  top: calc(var(--titlebar-h) - 2px);
+  padding-top: 10px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 18px;
+  background: var(--glass-sheen), color-mix(in srgb, var(--color-base) 46%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 18px 40px -22px rgb(0 0 0 / 0.7);
+}
+html[data-desktop] .glass-rail :is(a, button) {
+  position: relative;
+}
+html[data-desktop] .glass-rail::after {
+  content: '';
+  position: absolute;
+  position-anchor: --here;
+  left: calc(anchor(left) - 6px);
+  top: calc(anchor(top) + 10px);
+  bottom: calc(anchor(bottom) + 10px);
+  width: 3px;
+  border-radius: 3px;
+  background: var(--color-accent);
+  pointer-events: none;
+  transition: inset var(--duration-std) var(--ease-out);
+}
+html[data-desktop] .glass-rail > :is(a, button)[aria-label]::after {
+  content: attr(aria-label);
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 50%;
+  z-index: 60;
+  padding: 4px 9px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-raised) 88%, transparent);
+  backdrop-filter: var(--glass-blur);
+  color: var(--color-ink-hi);
+  font-size: var(--text-2xs);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  translate: -6px -50%;
+  transition:
+    opacity var(--duration-micro) var(--ease-out),
+    translate var(--duration-std) var(--ease-out);
+}
+html[data-desktop] .glass-rail > :is(a, button)[aria-label]:is(:hover, :focus-visible)::after {
+  opacity: 1;
+  translate: 0 -50%;
+  transition-delay: 0.25s;
+}
+
+/* The capsule floats above the page's light, and the strip it floats in is the page's own
+   colour with a little of the desktop coming through, not a bare gutter. */
+html[data-desktop] .glass-rail {
+  z-index: 30;
+}
+html[data-desktop] div:has(> .glass-rail) {
+  background: color-mix(in srgb, var(--color-void) 64%, transparent);
+}
+
+/* 4. Buttons and fields with some depth. */
+html[data-desktop] button.bg-accent:not(:disabled) {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, #fff 16%, var(--color-accent)),
+    var(--color-accent)
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent),
+    0 8px 20px -10px var(--color-accent);
+}
+html[data-desktop] :is(button, a) {
+  transition-timing-function: var(--ease-out);
+}
+html[data-desktop] main :is(input, textarea, select):not([type='checkbox']):focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+/* 6. Rows answer the pointer without repeatedly animating every list on a route change. */
+html[data-desktop] main a.block,
+html[data-desktop] main a.flex {
+  transition:
+    transform var(--duration-std) var(--ease-out),
+    background-color var(--duration-micro),
+    border-color var(--duration-micro),
+    color var(--duration-micro),
+    box-shadow var(--duration-std) var(--ease-out);
+}
+html[data-desktop] main :is(a, button):hover > svg:last-child {
+  translate: 2px 0;
+}
+html[data-desktop] main :is(a, button) > svg:last-child {
+  transition: translate var(--duration-std) var(--ease-out);
+}
+
+/* 7. A soft edge where content slides under the top of the window. */
+html[data-desktop] .route-in::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto var(--rail-w);
+  height: calc(var(--titlebar-h) + 14px);
+  z-index: 20;
+  pointer-events: none;
+  background: linear-gradient(var(--color-void), transparent);
+}
+
+/* ── Calendar ───────────────────────────────────────────────────────────────
+   `--entry` is the calendar's own colour, or a life area's. An event is filled with
+   it. A plan of Brain's (task, ritual, session) is only outlined: it can still move. */
+.entry {
+  --fill: 30%;
+  background: color-mix(in oklab, var(--entry) var(--fill), var(--color-base));
+  color: var(--color-ink-hi);
+  transition: background-color var(--duration-micro) var(--ease-out);
+}
+.entry:hover {
+  --fill: 42%;
+}
+.entry::before {
+  content: '';
+  position: absolute;
+  inset-block: 4px;
+  left: 4px;
+  width: 3px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--entry) 88%, var(--color-ink-hi));
+}
+.entry-plan {
+  --fill: 7%;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--entry) 42%, var(--color-base));
+}
+.entry-plan:hover {
+  --fill: 16%;
+}
+.entry-past {
+  --fill: 15%;
+  color: var(--color-ink-lo);
+}
+.entry-past.entry-plan {
+  --fill: 3%;
+}
+/* The weekly plan is the ground: a breath of the area's colour, and a dot by its name. */
+.plan {
+  background: color-mix(in oklab, var(--entry) 5%, transparent);
+  border-block: 1px solid var(--color-base);
+}
+/* The hours you sleep through stay in the shade. */
+.hours {
+  background:
+    repeating-linear-gradient(to bottom, var(--color-hair) 0 1px, transparent 1px var(--hour)),
+    linear-gradient(
+      to bottom,
+      var(--color-shade) 0 calc(var(--hour) * 7),
+      transparent 0 calc(var(--hour) * 21),
+      var(--color-shade) 0
+    );
+  --color-shade: color-mix(in oklab, var(--color-void) 55%, transparent);
+}

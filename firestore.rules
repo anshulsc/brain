@@ -1,0 +1,217 @@
+rules_version = '2';
+
+// Brain Firestore Security Rules.
+//
+// The Firebase web config in the client bundle is public by design; it names
+// the project, it authorises nothing. THIS FILE is the security boundary.
+//
+// Configure your own admin UID before deploying to production (`npm run setup:firebase`).
+// Three kinds of caller:
+//   the owner    one configured admin UID whose data lives at the root collections
+//                and who administers invited member accounts.
+//   a member     an account with an active `members/{uid}` document. Their data
+//                lives under `users/{uid}/…`, and nobody else's rules reach into it.
+//   anyone else  denied by default.
+//
+// Sharing is per node: `readers` and `editors` name the accounts its owner let
+// in, directly or through a shared project's direct links. Only the node's
+// owner can change those lists.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner() {
+      return request.auth != null
+          && request.auth.uid == 'brain-owner-uid';
+    }
+
+    function isMember() {
+      return request.auth != null
+          && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.active == true;
+    }
+
+    function hasBrain() {
+      return isOwner() || isMember();
+    }
+
+    // The account whose space `users/{uid}` is.
+    function mine(uid) {
+      return request.auth != null && request.auth.uid == uid && isMember();
+    }
+
+    // An editor changing a node shared with them. Everything about who can see
+    // it, what it is, and whether it still exists stays with its owner.
+    function sharedEdit() {
+      return hasBrain()
+          && request.auth.uid in resource.data.editors
+          && validNode()
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+               'shares', 'readers', 'editors', 'sharedVia', 'pendingLink',
+               'type', 'archived', 'pinned', 'createdAt'
+             ]);
+    }
+
+    // An editor of a shared project adding a note to it. The note must arrive
+    // with exactly the project's access, so adding one can never widen who sees
+    // what. `pendingLink` asks the owner's client to write the edge.
+    function addsNote(project) {
+      let d = request.resource.data;
+      return hasBrain()
+          && validNode()
+          && d.type == 'note'
+          && project.type == 'project'
+          && request.auth.uid in project.editors
+          && d.sharedVia == d.pendingLink
+          && d.readers == project.readers
+          && d.editors == project.editors
+          && !('shares' in d)
+          && d.archived == false
+          && d.pinned == false;
+    }
+
+    // Reject a document whose shape would break every reader. Zod validates on
+    // read as well, but a bad write should never land in the first place.
+    function validNode() {
+      let d = request.resource.data;
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 500
+          && d.type is string
+          && d.areas is list && d.areas.size() > 0
+          && d.tags is list
+          && d.archived is bool
+          && d.pinned is bool;
+    }
+
+    function validEdge() {
+      let d = request.resource.data;
+      return d.from is string && d.to is string && d.rel is string;
+    }
+
+    function validEvent() {
+      let d = request.resource.data;
+      return d.kind is string
+          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.areas is list;
+    }
+
+    function validNotebook() {
+      let d = request.resource.data;
+      return d.name is string && d.name.matches('^[a-z0-9][a-z0-9-]{0,47}$')
+          && d.content is string && d.content.size() > 0 && d.content.size() <= 20000
+          && d.readers is list && d.editors is list
+          && d.editors.toSet().difference(d.readers.toSet()).size() == 0
+          && d.revision is int && d.revision > 0;
+    }
+
+    function newNotebook() {
+      return hasBrain() && validNotebook() && request.resource.data.revision == 1;
+    }
+
+    // Shared notebook saves are compare-and-swap transactions. An editor can
+    // change the document, never its audience or ownership metadata.
+    function sharedNotebookEdit() {
+      return hasBrain()
+          && request.auth.uid in resource.data.editors
+          && validNotebook()
+          && request.resource.data.revision == resource.data.revision + 1
+          && request.resource.data.updatedAt == request.time
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+               'readers', 'editors', 'createdAt'
+             ]);
+    }
+
+    // ── The owner's space: the root collections ───────────────────────────
+
+    match /nodes/{nodeId} {
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && validNode();
+      allow update: if sharedEdit();
+      allow create: if addsNote(
+        get(/databases/$(database)/documents/nodes/$(request.resource.data.pendingLink)).data);
+    }
+
+    match /edges/{edgeId} {
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && validEdge();
+    }
+
+    match /events/{eventId} {
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && validEvent();
+    }
+
+    match /captures/{captureId} {
+      allow read, write: if isOwner();
+    }
+
+    match /meta/{docId} {
+      allow read, write: if isOwner();
+    }
+
+    match /notebooks/{notebookId} {
+      allow read, delete: if isOwner();
+      allow create: if isOwner() && newNotebook();
+      allow update: if isOwner() && validNotebook()
+                 || sharedNotebookEdit();
+    }
+
+    // ── A member's space: the same collections under users/{uid} ───────────
+
+    match /users/{uid}/nodes/{nodeId} {
+      allow read, delete: if mine(uid);
+      allow create, update: if mine(uid) && validNode();
+      allow update: if sharedEdit();
+      allow create: if addsNote(
+        get(/databases/$(database)/documents/users/$(uid)/nodes/$(request.resource.data.pendingLink)).data);
+    }
+
+    match /users/{uid}/edges/{edgeId} {
+      allow read, delete: if mine(uid);
+      allow create, update: if mine(uid) && validEdge();
+    }
+
+    match /users/{uid}/events/{eventId} {
+      allow read, delete: if mine(uid);
+      allow create, update: if mine(uid) && validEvent();
+    }
+
+    match /users/{uid}/captures/{captureId} {
+      allow read, write: if mine(uid);
+    }
+
+    match /users/{uid}/meta/{docId} {
+      allow read, write: if mine(uid);
+    }
+
+    match /users/{uid}/notebooks/{notebookId} {
+      allow read, delete: if mine(uid);
+      allow create: if mine(uid) && newNotebook();
+      allow update: if mine(uid) && validNotebook()
+                 || sharedNotebookEdit();
+    }
+
+    // ── Across spaces ─────────────────────────────────────────────────────
+
+    // A node shared with the caller, wherever it lives. Also what authorises
+    // the "shared with me" collection-group query, which filters on exactly this.
+    match /{path=**}/nodes/{nodeId} {
+      allow read: if hasBrain() && request.auth.uid in resource.data.readers;
+    }
+
+    match /{path=**}/notebooks/{notebookId} {
+      allow read: if hasBrain() && request.auth.uid in resource.data.readers;
+    }
+
+    // The directory: who has a Brain. Everyone with one can read it, to pick
+    // people to share with; only the owner writes it, which is what makes him
+    // the admin. Setting `active` to false locks an account out at once.
+    match /members/{uid} {
+      allow read: if hasBrain();
+      allow write: if isOwner();
+    }
+
+    // Anything not named above is denied, including collections a future
+    // version might add before its rules are written.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

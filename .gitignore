@@ -1,0 +1,29 @@
+.venv/
+__pycache__/
+node_modules/
+dist/
+dist-electron/
+release/
+dev-dist/
+.env
+.env.local
+*.local
+.DS_Store
+
+# Firestore emulator output — a debug artifact, not source
+firestore-debug.log
+
+# TypeScript incremental build state — machine-local, changes on every build
+*.tsbuildinfo
+
+# Compiled macOS Swift helpers — built on demand by scripts/build-native-helpers.mjs
+native/BrainComputerHelper
+native/BrainCalendarHelper
+native/BrainWidgetHelper
+native/BrainWidgets.appex/
+native/widgets/.build/
+
+# Local database dumps and personal imports — never tracked. Anchored, so that
+# src/core/data/ (the Firestore layer) stays in the repository.
+/backups/
+/data/

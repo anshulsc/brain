@@ -1,0 +1,5 @@
+dist
+node_modules
+.venv
+data
+memory/reports/xlsx-audit.md

@@ -1,0 +1,65 @@
+appId: app.brain.desktop
+productName: Brain
+asar: true
+# The interface is English only; the other ~50 Chromium locales are dead weight.
+electronLanguages:
+  - en
+directories:
+  output: release
+files:
+  - dist/**
+  - dist-electron/**
+  - package.json
+  # The renderer is fully bundled by Vite, so its dependencies stay out. The main
+  # process (dist-electron/) is plain tsc output and resolves zod at runtime: it is
+  # the only third-party package it imports. Add any new main-process import here.
+  - '!node_modules/**'
+  - node_modules/zod/**
+extraResources:
+  - from: native/BrainComputerHelper
+    to: BrainComputerHelper
+  - from: native/BrainCalendarHelper
+    to: BrainCalendarHelper
+  - from: native/BrainWidgetHelper
+    to: BrainWidgetHelper
+  - from: scripts/brain-orch-cli.mjs
+    to: brain-orch-cli.mjs
+  - from: scripts/brain-mcp-server.mjs
+    to: brain-mcp-server.mjs
+  - from: scripts/brain-pty-bridge.py
+    to: brain-pty-bridge.py
+  - from: scripts/braind.mjs
+    to: braind.mjs
+# macOS finds widgets only here. Missing when the Mac has no signing certificate.
+extraFiles:
+  - from: native/BrainWidgets.appex
+    to: PlugIns/BrainWidgets.appex
+mac:
+  category: public.app-category.productivity
+  hardenedRuntime: true
+  # Signed by scripts/build-widgets.mjs, each with entitlements of its own.
+  signIgnore:
+    - PlugIns/BrainWidgets\.appex
+    - Resources/BrainWidgetHelper$
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: Brain listens only while you dictate, use talk mode, or have the hands-free orb awake.
+    NSCalendarsFullAccessUsageDescription: Brain shows calendars configured on this Mac and changes events only after your explicit approval.
+    NSCalendarsUsageDescription: Brain shows calendars configured on this Mac and changes events only after your explicit approval.
+    NSScreenCaptureUsageDescription: Brain shows the active display to Gemini only while a computer-use task you requested is running.
+  icon: build/icon.icns
+  target:
+    - target: dmg
+      arch:
+        - arm64
+  artifactName: ${productName}-${version}-mac-${arch}.${ext}
+dmg:
+  title: Brain
+  contents:
+    - x: 140
+      y: 160
+    - x: 420
+      y: 160
+      type: link
+      path: /Applications

@@ -1,0 +1,274 @@
+/* The hands-free window is a transparent native window (desktop/orbWindow.ts). Only the
+   orb and its cloud may paint: every pixel anything else draws shows up on the desktop as
+   a visible box around them. */
+html[data-orb],
+html[data-orb] body,
+html[data-orb] #root,
+html[data-orb] .orb-root {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  outline: 0 !important;
+}
+
+html[data-orb] {
+  --titlebar-h: 0px;
+}
+
+html[data-orb] body {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The Mac build gives the page a drag band and every <main> a colour wash.
+   The orb's root is a <main>, so both pseudo-elements stay transparent here. */
+html[data-orb] body::before,
+html[data-orb] .orb-root::before,
+html[data-orb] .orb-root::after {
+  content: none !important;
+}
+
+.orb-root {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  user-select: none;
+}
+
+.orb-drag {
+  position: relative;
+  width: var(--orb-window);
+  height: var(--orb-window);
+  flex-shrink: 0;
+}
+
+/* ── The orb ───────────────────────────────────────────────────────────── */
+html[data-orb] .orb-button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  outline: none;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  -webkit-app-region: no-drag;
+  transform: perspective(600px) rotateY(var(--orb-tilt-x, 0deg))
+    rotateX(calc(-1 * var(--orb-tilt-y, 0deg)));
+  transition:
+    transform var(--duration-std) var(--ease-out),
+    scale var(--duration-micro) var(--ease-out);
+}
+
+html[data-orb] .orb-button:active {
+  scale: 0.95;
+}
+
+html[data-orb] .orb-button-dragging {
+  cursor: grabbing;
+  transition: none;
+  scale: 0.97;
+}
+
+/* The focus ring hugs the glass body, well inside the window, so it is never clipped. */
+.orb-button:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--spacing) * 5.5);
+  border-radius: 50%;
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  pointer-events: none;
+}
+
+.orb-levitate {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: orb-float 5.2s ease-in-out infinite;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.orb-button-dragging .orb-levitate,
+.orb-button:active .orb-levitate {
+  animation-play-state: paused;
+}
+
+/* orbScene.ts keeps its drawing 9px clear of the canvas edge; this travel has to fit in that. */
+@keyframes orb-float {
+  0%,
+  100% {
+    transform: translate3d(0, 2px, 0);
+  }
+  50% {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+/* Approval and error put a glyph in the core: these are the two states that need a click. */
+.orb-glyph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  animation: orb-glyph-in var(--duration-std) var(--ease-out) both;
+}
+
+.orb-glyph > span {
+  display: grid;
+  width: calc(var(--spacing) * 6.5);
+  height: calc(var(--spacing) * 6.5);
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-void) 82%, transparent);
+}
+
+@keyframes orb-glyph-in {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+
+/* ── Dismiss: a satellite that appears on hover or focus ───────────────── */
+.orb-mini-dismiss {
+  position: absolute;
+  top: calc(var(--spacing) * 3.5);
+  right: calc(var(--spacing) * 3.5);
+  display: grid;
+  width: calc(var(--spacing) * 5);
+  height: calc(var(--spacing) * 5);
+  padding: 0;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--color-ink-hi) 18%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-void) 88%, transparent);
+  color: var(--color-ink);
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    opacity var(--duration-micro) var(--ease-out),
+    scale var(--duration-micro) var(--ease-out),
+    color var(--duration-micro) var(--ease-out);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.orb-drag:hover .orb-mini-dismiss,
+.orb-mini-dismiss:focus-visible {
+  opacity: 1;
+  scale: 1;
+}
+
+.orb-mini-dismiss:hover {
+  color: var(--color-ink-hi);
+}
+
+.orb-mini-dismiss:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* ── The cloud ─────────────────────────────────────────────────────────────
+   The one opaque surface. Its margins are sized to hold its own shadow: a shadow wider
+   than the gap to the window edge is cut off straight and draws the window's rectangle. */
+.orb-cloud {
+  width: calc(100vw - var(--spacing) * 8);
+  height: calc(100vh - var(--orb-window) - var(--spacing) * 5);
+  min-height: 0;
+  overflow: hidden;
+  user-select: text;
+  background:
+    linear-gradient(
+      175deg,
+      color-mix(in srgb, var(--color-ink-hi) 5%, transparent),
+      transparent 38%
+    ),
+    color-mix(in srgb, var(--color-base) 96%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-ink-hi) 12%, transparent);
+  border-radius: calc(var(--radius-md) + 2px);
+  box-shadow:
+    0 4px 12px -2px rgb(0 0 0 / 0.38),
+    inset 0 1px 0 color-mix(in srgb, var(--color-ink-hi) 10%, transparent);
+  transform-origin: 50% 0;
+  animation: orb-cloud-in var(--duration-std) var(--ease-out) both;
+  -webkit-app-region: no-drag;
+}
+
+/* OrbApp.tsx waits this long (CLOSE_MS) before it shrinks the window. */
+.orb-cloud-out {
+  animation: orb-cloud-out 140ms ease-in both;
+  pointer-events: none;
+}
+
+@keyframes orb-cloud-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--spacing) * -2)) scale(0.97);
+  }
+}
+
+.orb-scroll {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-soft) transparent;
+}
+
+@keyframes orb-cloud-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--spacing) * -2)) scale(0.97);
+  }
+}
+
+/* ── Waveform ──────────────────────────────────────────────────────────── */
+@keyframes wave-speak {
+  0%,
+  100% {
+    height: 25%;
+  }
+  50% {
+    height: 95%;
+  }
+}
+
+@keyframes wave-busy {
+  0%,
+  100% {
+    height: 20%;
+    opacity: 0.4;
+  }
+  50% {
+    height: 70%;
+    opacity: 1;
+  }
+}
+
+.animate-wave-speak {
+  animation: wave-speak 650ms ease-in-out infinite alternate;
+  animation-delay: calc(var(--bar-index) * 110ms);
+}
+
+.animate-wave-busy {
+  animation: wave-busy 850ms ease-in-out infinite alternate;
+  animation-delay: calc(var(--bar-index) * 140ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-levitate,
+  .orb-glyph,
+  .orb-cloud,
+  .orb-cloud-out,
+  .animate-wave-speak,
+  .animate-wave-busy {
+    animation: none;
+  }
+}

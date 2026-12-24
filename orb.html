@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-orb>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0B0B0C" />
+    <title>Brain — Hands-free</title>
+    <style>
+      /* Enforce complete transparency and borderless framing across all engine states */
+      html[data-orb],
+      html[data-orb] body,
+      html[data-orb] #root {
+        background: transparent !important;
+        background-color: transparent !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        border: 0 !important;
+        outline: 0 !important;
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('oscar_theme') || 'system';
+          if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          document.documentElement.dataset.theme = t;
+        } catch (e) {
+          /* dark is the default */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/orb.tsx"></script>
+  </body>
+</html>
